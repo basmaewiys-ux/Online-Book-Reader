@@ -1,0 +1,354 @@
+#include <iostream>
+#include <vector>
+#include <string>
+
+using namespace std;
+
+// ==========================================
+// 🎨 ANSI Color Codes for Console
+// ==========================================
+const string RESET   = "\033[0m";
+const string RED     = "\033[31m";
+const string GREEN   = "\033[32m";
+const string YELLOW  = "\033[33m";
+const string BLUE    = "\033[34m";
+const string MAGENTA = "\033[35m";
+const string CYAN    = "\033[36m";
+const string BOLD    = "\033[1m";
+
+// ==========================================
+// 1️⃣ Book Class
+// ==========================================
+class Book {
+private:
+    string title;
+    int total_pages;
+
+public:
+    Book(string t, int pages) : title(t), total_pages(pages) {}
+
+    string getTitle() const { return title; }
+    int getTotalPages() const { return total_pages; }
+
+    // دالة ذكية بتحدد لون مخصص للكتاب بناءً على اسمه
+    string getBookColor() const {
+        if (title.find("C++") != string::npos || title.find("OOP") != string::npos) return CYAN;
+        if (title.find("Data") != string::npos || title.find("Structure") != string::npos) return GREEN;
+        return YELLOW; // اللون الافتراضي لأي كتاب آخر
+    }
+
+    // دالة ذكية بتختار إيموجي مناسب لاسم الكتاب
+    string getBookEmoji() const {
+        if (title.find("C++") != string::npos || title.find("OOP") != string::npos) return "💻";
+        if (title.find("Data") != string::npos || title.find("Structure") != string::npos) return "🌿";
+        return "📚"; // الإيموجي الافتراضي
+    }
+};
+
+// ==========================================
+// 2️⃣ ReadingSession Class
+// ==========================================
+class ReadingSession {
+private:
+    Book* book;       
+    int current_page; 
+    string last_read_date;
+
+public:
+    ReadingSession(Book* b) : book(b), current_page(1), last_read_date("2026-06-25") {}
+
+    Book* getBook() const { return book; }
+    int getCurrentPage() const { return current_page; }
+
+    void nextPage(int lang) {
+        if (current_page < book->getTotalPages()) {
+            current_page++;
+            cout << GREEN;
+            if (lang == 1) cout << "➡️ Moved to page: " << current_page << "\n";
+            else cout << "➡️ Entaqalt ila el-safha: " << current_page << "\n";
+            cout << RESET;
+        } else {
+            cout << RED;
+            if (lang == 1) cout << "✨ You are already on the last page of this book!\n";
+            else cout << "✨ Enta fe el-safha el-akhira bel-fe'l lel-ketab!\n";
+            cout << RESET;
+        }
+    }
+
+    void prevPage(int lang) {
+        if (current_page > 1) {
+            current_page--;
+            cout << GREEN;
+            if (lang == 1) cout << "⬅️ Returned to page: " << current_page << "\n";
+            else cout << "⬅️ Rege't ila el-safha: " << current_page << "\n";
+            cout << RESET;
+        } else {
+            cout << RED;
+            if (lang == 1) cout << "⚠️ You are already on the first page!\n";
+            else cout << "⚠️ Enta fe el-safha el-oula bel-fe'l!\n";
+            cout << RESET;
+        }
+    }
+};
+
+// ==========================================
+// 3️⃣ Base User Class (Parent)
+// ==========================================
+class User {
+protected:
+    string username;
+    string password;
+    string name;
+
+public:
+    User(string un, string pass, string n) : username(un), password(pass), name(n) {}
+    virtual ~User() {} 
+
+    string getUsername() const { return username; }
+    string getPassword() const { return password; }
+    string getName() const { return name; }
+    virtual string getRole() const = 0; 
+};
+
+// ==========================================
+// 4️⃣ Admin Class
+// ==========================================
+class Admin : public User {
+public:
+    Admin(string un, string pass, string n) : User(un, pass, n) {}
+    string getRole() const override { return "ADMIN"; }
+};
+
+// ==========================================
+// 5️⃣ Customer Class
+// ==========================================
+class Customer : public User {
+private:
+    vector<ReadingSession> sessions; 
+
+public:
+    Customer(string un, string pass, string n) : User(un, pass, n) {}
+    string getRole() const override { return "CUSTOMER"; }
+    vector<ReadingSession>& getSessions() { return sessions; }
+
+    void startNewSession(Book* book, int lang) {
+        for (auto& session : sessions) {
+            if (session.getBook()->getTitle() == book->getTitle()) {
+                cout << RED;
+                if (lang == 1) cout << "📖 You are already reading this book.\n";
+                else cout << "📖 Enta bteqra el-ketab dah bel-fe'l halian.\n";
+                cout << RESET;
+                return;
+            }
+        }
+        sessions.push_back(ReadingSession(book));
+        cout << GREEN;
+        if (lang == 1) cout << "🎉 Started a new reading session for: " << book->getTitle() << "\n";
+        else cout << "🎉 Tam bad'galsat qera'a gdeda lel-ketab: " << book->getTitle() << "\n";
+        cout << RESET;
+    }
+};
+
+// ==========================================
+// 6️⃣ BookReaderSystem Class (Manager)
+// ==========================================
+class BookReaderSystem {
+private:
+    vector<Book> system_books;
+    vector<User*> system_users;
+    User* current_user;
+    int lang; // 1 = English, 2 = Franco
+
+    void printMsg(string en, string franco) {
+        if (lang == 1) cout << en;
+        else cout << franco;
+    }
+
+public:
+    BookReaderSystem() : current_user(nullptr), lang(1) {
+        system_books.push_back(Book("C++ OOP Programming", 5));
+        system_books.push_back(Book("Data Structures", 10));
+
+        system_users.push_back(new Admin("admin", "123", "Basma Oweis"));
+        system_users.push_back(new Customer("user", "123", "Ahmed"));
+    }
+
+    ~BookReaderSystem() {
+        for (User* u : system_users) delete u;
+    }
+
+    bool login(string un, string pass) {
+        for (User* u : system_users) {
+            if (u->getUsername() == un && u->getPassword() == pass) {
+                current_user = u;
+                cout << YELLOW << BOLD;
+                if (lang == 1) cout << "\n👋 Welcome, " << u->getName() << " (" << u->getRole() << ")\n";
+                else cout << "\n👋 Ahlan bek ya " << u->getName() << " (" << u->getRole() << ")\n";
+                cout << RESET;
+                return true;
+            }
+        }
+        cout << RED;
+        printMsg("❌ Invalid username or password.\n", "❌ Esm el-mostakhdam aw kelmet el-moror khat'a.\n");
+        cout << RESET;
+        return false;
+    }
+
+    void adminMenu() {
+        while (true) {
+            cout << "\n" << MAGENTA;
+            printMsg("--- Admin Dashboard ---\n", "--- Lowhet Tahakom el-Mas'oul ---\n");
+            cout << RESET;
+            printMsg("1. View Profile\n", "1. Ard el-hesab el-shakhsy (Profile)\n");
+            printMsg("2. Add New Book\n", "2. Edafet ketab gded (Add Book)\n");
+            printMsg("3. Logout\n", "3. Tasgel el-khorog\n");
+            cout << CYAN; printMsg("Enter choice: ", "Ekhtar el-amalyia: "); cout << RESET;
+            int choice; cin >> choice;
+
+            if (choice == 1) {
+                cout << YELLOW;
+                if (lang == 1) cout << "👤 Name: " << current_user->getName() << " | Username: " << current_user->getUsername() << "\n";
+                else cout << "👤 El-esm: " << current_user->getName() << " | Esm el-mostakhdam: " << current_user->getUsername() << "\n";
+                cout << RESET;
+            } else if (choice == 2) {
+                string title; int pages;
+                printMsg("Enter book title: ", "Adkhel unwan el-ketab: ");
+                cin.ignore(); getline(cin, title);
+                printMsg("Enter total pages: ", "Adkhel adad el-safahat: ");
+                cin >> pages;
+                system_books.push_back(Book(title, pages)); 
+                cout << GREEN;
+                printMsg("✔️ Book added successfully!\n", "✔️ Tam edafet el-ketab b-nagah!\n");
+                cout << RESET;
+            } else if (choice == 3) {
+                current_user = nullptr;
+                cout << RED;
+                printMsg("Log out successful.\n", "🚪 Tam tasgel el-khorog b-nagah.\n");
+                cout << RESET;
+                break;
+            }
+        }
+    }
+
+    void customerMenu() {
+        Customer* customer = static_cast<Customer*>(current_user);
+        while (true) {
+            cout << "\n" << MAGENTA;
+            printMsg("--- Customer Dashboard ---\n", "--- Lowhet Tahakom el-Qare' ---\n");
+            cout << RESET;
+            printMsg("1. View Profile\n", "1. Ard el-hesab el-shakhsy\n");
+            printMsg("2. List System Books\n", "2. Ard kotob el-system el-motaha\n");
+            printMsg("3. View Current Reading Sessions\n", "3. Ard galsat el-qera'a el-halia\n");
+            printMsg("4. Logout\n", "4. Tasgel el-khorog\n");
+            cout << CYAN; printMsg("Enter choice: ", "Ekhtar el-amalyia: "); cout << RESET;
+            int choice; cin >> choice;
+
+            if (choice == 1) {
+                cout << YELLOW;
+                if (lang == 1) cout << "👤 Name: " << customer->getName() << "\n";
+                else cout << "👤 El-esm: " << customer->getName() << "\n";
+                cout << RESET;
+            } 
+            else if (choice == 2) { 
+                printMsg("\n📚 Available Books:\n", "\n📚 El-kotob el-motaha bel-system:\n");
+                for (size_t i = 0; i < system_books.size(); ++i) {
+                    // هنا بنطبع كل كتاب بلونه المخصص والإيموجي بتاعه 🔥
+                    cout << i + 1 << ". " << system_books[i].getBookColor() << system_books[i].getBookEmoji() << " " << system_books[i].getTitle() << RESET << " (" << system_books[i].getTotalPages() << ")\n";
+                }
+                printMsg("Enter book number to read (0 to go back): ", "Adkhel raqam el-ketab lel-qera'a (0 lel-rogo'): ");
+                int bChoice; cin >> bChoice;
+                if (bChoice > 0 && bChoice <= system_books.size()) {
+                    customer->startNewSession(&system_books[bChoice - 1], lang);
+                }
+            } 
+            else if (choice == 3) { 
+                auto& sessions = customer->getSessions();
+                if (sessions.empty()) {
+                    cout << YELLOW;
+                    printMsg("📭 No active sessions.\n", "📭 Lays ladayka galsat qera'a halia.\n");
+                    cout << RESET;
+                    continue;
+                }
+                printMsg("\n📖 Active Sessions:\n", "\n📖 Galsat qera'atak el-halia:\n");
+                for (size_t i = 0; i < sessions.size(); ++i) {
+                    Book* b = sessions[i].getBook();
+                    // طباعة جلسة القراءة بلون الكتاب المخصص
+                    cout << i + 1 << ". " << b->getBookColor() << b->getBookEmoji() << " ";
+                    if (lang == 1) cout << "Book: " << b->getTitle() << " | Page: " << sessions[i].getCurrentPage() << RESET << "\n";
+                    else cout << "Ketab: " << b->getTitle() << " | Safha: " << sessions[i].getCurrentPage() << RESET << "\n";
+                }
+                printMsg("Select session to resume (0 to go back): ", "Ekhtar raqam el-galsa lel-motaba'a (0 lel-rogo'): ");
+                int sChoice; cin >> sChoice;
+                if (sChoice > 0 && sChoice <= sessions.size()) {
+                    readingLoop(sessions[sChoice - 1]);
+                }
+            } 
+            else if (choice == 4) {
+                current_user = nullptr;
+                cout << RED;
+                printMsg("Log out successful.\n", "🚪 Tam tasgel el-khorog.\n");
+                cout << RESET;
+                break;
+            }
+        }
+    }
+
+    void readingLoop(ReadingSession& session) {
+        Book* b = session.getBook();
+        while (true) {
+            cout << "\n";
+            cout << b->getBookColor() << BOLD; // تلوين شاشة القراءة بلون الكتاب نفسه
+            if (lang == 1) {
+                cout << b->getBookEmoji() << " Reading: " << b->getTitle() << "\n";
+                cout << "📄 Page: " << session.getCurrentPage() << " / " << b->getTotalPages() << "\n";
+            } else {
+                cout << b->getBookEmoji() << " Bteqra delwa'ty: " << b->getTitle() << "\n";
+                cout << "📄 El-safha el-halia: " << session.getCurrentPage() << " men " << b->getTotalPages() << "\n";
+            }
+            cout << RESET;
+            printMsg("1. Next Page\n2. Previous Page\n3. Stop Reading\nChoice: ", "1. El-safha el-talia\n2. El-safha el-sabiqa\n3. Eyqaf el-qera'a wel-rogo'\nEkhtar amr: ");
+            int cmd; cin >> cmd;
+
+            if (cmd == 1) session.nextPage(lang);
+            else if (cmd == 2) session.prevPage(lang);
+            else if (cmd == 3) {
+                cout << GREEN;
+                printMsg("⏹️ Progress saved.\n", "⏹️ Tam hefz makan woqofak fe el-qera'a.\n");
+                cout << RESET;
+                break;
+            }
+        }
+    }
+
+    void run() {
+        cout << YELLOW << BOLD;
+        cout << "===================================\n";
+        cout << "  Choose System Language\n";
+        cout << "===================================\n";
+        cout << RESET;
+        cout << "1. English\n";
+        cout << "2. Franco (Arabee)\n";
+        cout << CYAN; cout << "Enter choice (1 or 2): "; cout << RESET;
+        cin >> lang;
+
+        while (true) {
+            cout << "\n" << BLUE << BOLD;
+            cout << "===================================\n";
+            printMsg("    Welcome to Online Book Reader  \n", "   Ahlan bek fe Online Book Reader \n");
+            cout << "===================================\n" << RESET;
+            printMsg("Enter username: ", "Adkhel esm el-mostakhdam: "); string un; cin >> un;
+            printMsg("Enter password: ", "Adkhel kelmet el-moror: "); string pass; cin >> pass;
+
+            if (login(un, pass)) {
+                if (current_user->getRole() == "ADMIN") adminMenu();
+                else customerMenu();
+            }
+        }
+    }
+};
+
+int main() {
+    BookReaderSystem system;
+    system.run(); 
+    return 0;
+}
